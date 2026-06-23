@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Poster Audit — {{ data.metadata.title | e }}</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --blue:        #1e40af;
+  --blue-mid:    #3b82f6;
+  --blue-light:  #dbeafe;
+  --blue-bg:     #eff6ff;
+  --green:       #065f46;
+  --green-mid:   #10b981;
+  --green-light: #d1fae5;
+  --amber:       #78350f;
+  --amber-mid:   #f59e0b;
+  --amber-light: #fef3c7;
+  --red:         #7f1d1d;
+  --red-mid:     #ef4444;
+  --red-light:   #fee2e2;
+  --purple:      #4c1d95;
+  --purple-mid:  #8b5cf6;
+  --purple-light:#ede9fe;
+  --gray-50:     #f8fafc;
+  --gray-100:    #f1f5f9;
+  --gray-200:    #e2e8f0;
+  --gray-400:    #94a3b8;
+  --gray-600:    #475569;
+  --gray-700:    #334155;
+  --gray-900:    #0f172a;
+  --radius:      8px;
+  --shadow:      0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-md:   0 4px 6px -1px rgba(0,0,0,.1), 0 2px 4px -1px rgba(0,0,0,.06);
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px; line-height: 1.6;
+  color: var(--gray-900); background: var(--gray-50);
+}
+.page { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+.card {
+  background: #fff; border: 1px solid var(--gray-200);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 24px; margin-bottom: 16px;
+}
+.card-title {
+  font-size: 13px; font-weight: 700; letter-spacing: .07em;
+  text-transform: uppercase; color: var(--gray-600);
+  margin-bottom: 14px; display: flex; align-items: center; gap: 8px;
+}
+.card-title .num {
+  width: 22px; height: 22px; background: var(--blue); color: #fff;
+  border-radius: 50%; font-size: 11px;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+
+/* ── Header ── */
+.header {
+  background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 60%, #2563eb 100%);
+  color: #fff; border-radius: var(--radius); padding: 32px;
+  margin-bottom: 16px; box-shadow: var(--shadow-md);
+  position: relative; overflow: hidden;
+}
+.header::before {
+  content: ''; position: absolute; top: -40px; right: -40px;
+  width: 200px; height: 200px; border-radius: 50%;
+  background: rgba(255,255,255,.05);
+}
+.header-layout { display: flex; gap: 24px; align-items: flex-start; }
+.header-main { flex: 1; }
+.header-label { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .7; margin-bottom: 6px; }
+.header-title { font-size: 20px; font-weight: 700; line-height: 1.3; margin-bottom: 8px; }
+.header-meta { font-size: 12px; opacity: .75; display: flex; gap: 16px; flex-wrap: wrap; }
+.header-meta span::before { content: '· '; }
+.header-meta span:first-child::before { content: ''; }
+.grade-block { text-align: center; flex-shrink: 0; }
+.grade-circle {
+  width: 72px; height: 72px; border-radius: 50%;
+  border: 3px solid rgba(255,255,255,.4);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: rgba(255,255,255,.15); backdrop-filter: blur(4px);
+}
+.grade-letter { font-size: 28px; font-weight: 800; line-height: 1; }
+.grade-total { font-size: 11px; opacity: .8; margin-top: 2px; }
+.overall-bar-wrap { margin-top: 20px; }
+.overall-bar-label { display: flex; justify-content: space-between; font-size: 11px; opacity: .75; margin-bottom: 5px; }
+.overall-bar { height: 8px; background: rgba(255,255,255,.2); border-radius: 4px; overflow: hidden; }
+.overall-bar-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #34d399, #6ee7b7); }
+
+/* Poster thumbnail in header */
+.poster-thumb {
+  width: 120px; height: 120px; object-fit: contain;
+  border-radius: 6px; border: 2px solid rgba(255,255,255,.3);
+  background: rgba(255,255,255,.1); flex-shrink: 0;
+}
+
+/* ── Score cards ── */
+.score-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+.score-card {
+  background: #fff; border: 1px solid var(--gray-200);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 16px; text-align: center;
+}
+.score-card-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--gray-600); margin-bottom: 8px; }
+.score-card-value { font-size: 26px; font-weight: 800; line-height: 1; margin-bottom: 2px; }
+.score-card-max { font-size: 13px; color: var(--gray-400); font-weight: 400; }
+.score-card-bar { height: 5px; background: var(--gray-100); border-radius: 3px; margin-top: 10px; overflow: hidden; }
+.score-card-fill { height: 100%; border-radius: 3px; }
+.c-green { color: var(--green); } .c-blue { color: var(--blue-mid); }
+.c-amber { color: var(--amber-mid); } .c-red { color: var(--red-mid); }
+.c-purple { color: var(--purple-mid); }
+.bg-green { background: var(--green-mid); } .bg-blue { background: var(--blue-mid); }
+.bg-amber { background: var(--amber-mid); } .bg-red { background: var(--red-mid); }
+.bg-purple { background: var(--purple-mid); }
+
+/* ── Color palette ── */
+.palette-row { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.swatch-card {
+  flex: 1; min-width: 100px; border-radius: 8px;
+  overflow: hidden; border: 1px solid var(--gray-200); box-shadow: var(--shadow);
+}
+.swatch-color { height: 64px; }
+.swatch-info { padding: 8px 10px; background: #fff; }
+.swatch-role { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--gray-400); margin-bottom: 2px; }
+.swatch-hex { font-size: 13px; font-weight: 700; font-family: monospace; color: var(--gray-900); }
+.swatch-pct { font-size: 11px; color: var(--gray-600); }
+
+/* 60-30-10 stacked bar */
+.dist-bar { height: 20px; border-radius: 10px; overflow: hidden; display: flex; margin: 10px 0; }
+.dist-segment { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #fff; min-width: 24px; overflow: hidden; }
+
+/* harmony badge */
+.harmony-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 14px; border-radius: 20px; font-size: 12px; font-weight: 700;
+  background: var(--purple-light); color: var(--purple); border: 1px solid var(--purple-mid);
+}
+
+/* ── Status pills / tables ── */
+.status-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 600; padding: 2px 10px; border-radius: 12px;
+}
+.pill-pass { background: var(--green-light); color: var(--green); }
+.pill-warn { background: var(--amber-light); color: var(--amber); }
+.pill-fail { background: var(--red-light); color: var(--red); }
+.pill-info { background: var(--blue-light); color: var(--blue); }
+.pill-na   { background: var(--gray-100); color: var(--gray-600); }
+
+.metric-table { width: 100%; border-collapse: collapse; }
+.metric-table th { text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--gray-400); padding: 6px 0; border-bottom: 1px solid var(--gray-200); }
+.metric-table td { padding: 9px 0; border-bottom: 1px solid var(--gray-100); vertical-align: middle; }
+.metric-table tr:last-child td { border-bottom: none; }
+.metric-val { font-weight: 700; font-size: 15px; text-align: right; padding-right: 12px; }
+.metric-target { color: var(--gray-400); font-size: 12px; text-align: right; padding-right: 12px; }
+
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th { background: var(--gray-900); color: #fff; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; padding: 8px 12px; text-align: left; }
+.data-table th:first-child { border-radius: 6px 0 0 0; }
+.data-table th:last-child  { border-radius: 0 6px 0 0; }
+.data-table td { padding: 8px 12px; border-bottom: 1px solid var(--gray-100); font-size: 12px; vertical-align: middle; }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:nth-child(even) td { background: var(--gray-50); }
+
+/* ── Cultural note ── */
+.cultural-note {
+  background: var(--amber-light); border: 1px solid var(--amber-mid);
+  border-left: 3px solid var(--amber-mid); border-radius: 6px;
+  padding: 8px 12px; font-size: 12px; color: var(--amber); margin-bottom: 6px;
+}
+
+/* ── Info box ── */
+.info-box {
+  background: var(--gray-50); border: 1px solid var(--gray-200);
+  border-left: 3px solid var(--blue-mid); border-radius: 4px;
+  padding: 8px 12px; font-size: 12px; color: var(--gray-700); margin-bottom: 6px; line-height: 1.5;
+}
+
+/* ── Layout grid ── */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.stat-block { text-align: center; padding: 12px; background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 6px; }
+.stat-count { font-size: 28px; font-weight: 800; color: var(--blue-mid); line-height: 1; }
+.stat-label { font-size: 11px; color: var(--gray-600); margin-top: 4px; }
+
+/* ── Saliency + thumbnail side-by-side ── */
+.visual-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 14px; }
+.visual-pair img { width: 100%; border-radius: 6px; border: 1px solid var(--gray-200); }
+.visual-label { font-size: 11px; text-align: center; color: var(--gray-400); margin-top: 4px; }
+
+/* ── OCR text block ── */
+.ocr-block {
+  background: var(--gray-50); border: 1px solid var(--gray-200);
+  border-radius: 6px; padding: 12px 16px;
+  font-family: 'SF Mono', 'Fira Code', monospace; font-size: 12px;
+  color: var(--gray-700); line-height: 1.8; white-space: pre-wrap; max-height: 300px; overflow-y: auto;
+}
+
+/* ── Recommendations ── */
+.rec-section { margin-bottom: 14px; }
+.rec-header { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; margin-bottom: 8px; }
+.rec-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.dot-critical { background: var(--red-mid); }
+.dot-recommended { background: var(--amber-mid); }
+.dot-polish { background: var(--blue-mid); }
+.rec-list { display: flex; flex-direction: column; gap: 6px; }
+.rec-item { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; border-radius: 6px; font-size: 12px; line-height: 1.5; }
+.rec-item.critical    { background: var(--red-light);   border-left: 3px solid var(--red-mid); }
+.rec-item.recommended { background: var(--amber-light); border-left: 3px solid var(--amber-mid); }
+.rec-item.polish      { background: var(--blue-bg);     border-left: 3px solid var(--blue-mid); }
+.empty-note { color: var(--gray-400); font-size: 12px; font-style: italic; padding: 8px 0; }
+.divider { border: none; border-top: 1px solid var(--gray-200); margin: 16px 0; }
+
+/* ── Face safe-zone diagram ── */
+.face-row { display: flex; gap: 8px; align-items: center; padding: 6px 0; font-size: 12px; border-bottom: 1px solid var(--gray-100); }
+.face-row:last-child { border-bottom: none; }
+
+/* ── Print ── */
+@media print {
+  body { background: #fff; font-size: 12px; }
+  .page { padding: 0; max-width: 100%; }
+  .card { box-shadow: none; break-inside: avoid; }
+}
+@media (max-width: 640px) {
+  .score-grid { grid-template-columns: repeat(2, 1fr); }
+  .two-col, .visual-pair { grid-template-columns: 1fr; }
+  .header-layout { flex-direction: column; }
+  .poster-thumb { width: 100%; height: auto; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+{# ── HEADER ── #}
+{% set total = data.scores.total %}
+{% set grade = data.scores.grade %}
+<div class="header">
+  <div class="header-layout">
+    {% if poster_b64 %}
+    <img class="poster-thumb" src="data:{{ poster_mime }};base64,{{ poster_b64 }}" alt="Poster thumbnail">
+    {% endif %}
+    <div class="header-main">
+      <div class="header-label">🖼 Poster Audit Report</div>
+      <div class="header-title">{{ data.metadata.title | e }}</div>
+      <div class="header-meta">
+        <span>{{ data.metadata.analyzed_at[:10] }}</span>
+        <span>{{ data.metadata.platform | e }}</span>
+        <span>{{ data.metadata.language | e }}</span>
+      </div>
+      <div class="overall-bar-wrap">
+        <div class="overall-bar-label"><span>Overall score</span><span>{{ total }}/100</span></div>
+        <div class="overall-bar"><div class="overall-bar-fill" style="width:{{ total }}%"></div></div>
+      </div>
+    </div>
+    <div class="grade-block">
+      <div class="grade-circle">
+        <div class="grade-letter">{{ grade }}</div>
+        <div class="grade-total">{{ total }}/100</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── SCORE CARDS ── #}
+{% set dims = [
+  ('Color',     data.scores.color,             25),
+  ('Typography',data.scores.typography,        25),
+  ('Layout',    data.scores.layout,            25),
+  ('Platform',  data.scores.platform_elements, 25),
+] %}
+<div class="score-grid">
+{% for label, score, mx in dims %}
+{% set pct = (score / mx * 100) | int %}
+{% set col = 'green' if pct >= 80 else ('blue' if pct >= 60 else ('amber' if pct >= 40 else 'red')) %}
+<div class="score-card">
+  <div class="score-card-label">{{ label }}</div>
+  <div class="score-card-value c-{{ col }}">{{ score }}<span class="score-card-max">/{{ mx }}</span></div>
+  <div class="score-card-bar"><div class="score-card-fill bg-{{ col }}" style="width:{{ pct }}%"></div></div>
+</div>
+{% endfor %}
+</div>
+
+{# ── 1. COLOR ── #}
+{% set col = data.color %}
+<div class="card">
+  <div class="card-title"><span class="num">1</span> Color Analysis</div>
+
+  {# Palette swatches #}
+  <p style="font-size:12px;color:var(--gray-600);margin-bottom:8px;">Extracted palette (k-means, k=5)</p>
+  <div class="palette-row">
+    {% for c in col.clusters %}
+    <div class="swatch-card">
+      <div class="swatch-color" style="background:{{ c.hex }};"></div>
+      <div class="swatch-info">
+        <div class="swatch-role">{{ c.role }}</div>
+        <div class="swatch-hex">{{ c.hex }}</div>
+        <div class="swatch-pct">{{ c.pct }}% of image</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {# 60-30-10 distribution #}
+  <p style="font-size:12px;color:var(--gray-600);margin-bottom:6px;">
+    60-30-10 distribution —
+    {% if col.rule_6030_10.ok %}
+      <span class="status-pill pill-pass">✓ Within tolerance</span>
+    {% else %}
+      <span class="status-pill pill-warn">⚠ Deviation detected</span>
+    {% endif %}
+  </p>
+  <div class="dist-bar">
+    {% for c in col.clusters[:3] %}
+    <div class="dist-segment" style="width:{{ c.pct }}%;background:{{ c.hex }};">
+      {% if c.pct > 8 %}{{ c.pct }}%{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <div style="display:flex;gap:16px;font-size:11px;color:var(--gray-600);margin-bottom:14px;">
+    {% set targets = [60, 30, 10] %}
+    {% for i in range(3) %}
+    <span>
+      <strong>{{ col.clusters[i].role | capitalize }}</strong>
+      {{ col.clusters[i].pct }}% <span style="color:var(--gray-400)">(target {{ targets[i] }}%,
+      {% if col.rule_6030_10.deviations[i] <= 15 %}✓{% else %}⚠ +{{ col.rule_6030_10.deviations[i] }}%{% endif %})</span>
+    </span>
+    {% endfor %}
+  </div>
+
+  {# Harmony + Temperature #}
+  <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:14px;">
+    <div>
+      <div style="font-size:11px;color:var(--gray-400);margin-bottom:4px;">Color Harmony</div>
+      <span class="harmony-badge">{{ col.harmony.type | replace('-',' ') | title }}</span>
+      <div style="font-size:11px;color:var(--gray-600);margin-top:4px;">{{ col.harmony.description | e }}</div>
+    </div>
+    <div>
+      <div style="font-size:11px;color:var(--gray-400);margin-bottom:4px;">Temperature</div>
+      <div style="font-size:12px;">
+        <span style="color:#f97316;font-weight:700;">▲ Warm {{ col.temperature.warm_pct }}%</span>
+        &nbsp;
+        <span style="color:#3b82f6;font-weight:700;">▼ Cool {{ col.temperature.cool_pct }}%</span>
+      </div>
+    </div>
+  </div>
+
+  {# WCAG contrast #}
+  {% if data.color.wcag %}
+  <hr class="divider">
+  <p style="font-size:12px;color:var(--gray-600);margin-bottom:8px;">WCAG Contrast Ratios (text vs. background)</p>
+  <table class="data-table">
+    <thead><tr><th>Text</th><th>Text</th><th>Background</th><th>Ratio</th><th>AA</th><th>AAA</th></tr></thead>
+    <tbody>
+    {% for w in data.color.wcag %}
+    <tr>
+      <td style="font-size:12px;max-width:180px;">{{ w.text | e }}</td>
+      <td><span style="display:inline-block;width:16px;height:16px;background:{{ w.text_hex }};border-radius:3px;border:1px solid #ddd;vertical-align:middle;"></span> <code>{{ w.text_hex }}</code></td>
+      <td><span style="display:inline-block;width:16px;height:16px;background:{{ w.bg_hex }};border-radius:3px;border:1px solid #ddd;vertical-align:middle;"></span> <code>{{ w.bg_hex }}</code></td>
+      <td style="font-weight:700;">{{ w.ratio }}:1</td>
+      <td>{% if w.aa_pass %}<span class="status-pill pill-pass">✓</span>{% else %}<span class="status-pill pill-fail">✗</span>{% endif %}</td>
+      <td>{% if w.aaa_pass %}<span class="status-pill pill-pass">✓</span>{% else %}<span class="status-pill pill-fail">✗</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  {# Cultural notes #}
+  {% if col.cultural_notes %}
+  <hr class="divider">
+  <p style="font-size:12px;color:var(--gray-600);margin-bottom:8px;">SEA / Malaysian cultural colour notes:</p>
+  {% for note in col.cultural_notes %}
+  <div class="cultural-note">⚠ {{ note | e }}</div>
+  {% endfor %}
+  {% endif %}
+
+  {# Qualitative issues from Claude #}
+  {% if data.color.issues %}
+  <hr class="divider">
+  {% for issue in data.color.issues %}
+  <div class="info-box">{{ issue | e }}</div>
+  {% endfor %}
+  {% endif %}
+</div>
+
+{# ── 2. TYPOGRAPHY ── #}
+{% set typo = data.typography %}
+<div class="card">
+  <div class="card-title"><span class="num">2</span> Typography</div>
+  <table class="metric-table">
+    <thead><tr><th style="width:45%">Metric</th><th style="width:15%;text-align:right;padding-right:12px">Value</th><th style="width:15%;text-align:right;padding-right:12px">Target</th><th style="width:25%">Status</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Font families detected</td>
+        <td class="metric-val">{{ typo.font_family_count }}</td>
+        <td class="metric-target">≤ 2</td>
+        <td>{% if typo.font_family_count <= 2 %}<span class="status-pill pill-pass">✓ Good</span>{% elif typo.font_family_count == 3 %}<span class="status-pill pill-warn">⚠ Consider reducing</span>{% else %}<span class="status-pill pill-fail">✗ Too many</span>{% endif %}</td>
+      </tr>
+      <tr>
+        <td>Text density</td>
+        <td class="metric-val">{{ typo.text_density_pct }}%</td>
+        <td class="metric-target">≤ 20%</td>
+        <td>{% if typo.text_density_pct <= 20 %}<span class="status-pill pill-pass">✓ Good</span>{% elif typo.text_density_pct <= 30 %}<span class="status-pill pill-warn">⚠ Dense</span>{% else %}<span class="status-pill pill-fail">✗ Too dense</span>{% endif %}</td>
+      </tr>
+      <tr>
+        <td>Visual hierarchy (H1 ≥ 1.5× H2)</td>
+        <td class="metric-val">—</td>
+        <td class="metric-target">Pass</td>
+        <td>{% if typo.hierarchy_ok %}<span class="status-pill pill-pass">✓ Good</span>{% else %}<span class="status-pill pill-fail">✗ Flat hierarchy</span>{% endif %}</td>
+      </tr>
+    </tbody>
+  </table>
+  {% if typo.hierarchy_notes %}
+  <div class="info-box" style="margin-top:12px;">{{ typo.hierarchy_notes | e }}</div>
+  {% endif %}
+  {% if typo.issues %}
+  <div style="margin-top:12px;">
+    {% for issue in typo.issues %}
+    <div class="rec-item recommended" style="margin-bottom:4px;">⚠ {{ issue | e }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+{# ── 3. LAYOUT ── #}
+{% set lay = data.layout %}
+<div class="card">
+  <div class="card-title"><span class="num">3</span> Layout & Composition</div>
+
+  <table class="metric-table" style="margin-bottom:14px;">
+    <thead><tr><th style="width:45%">Check</th><th style="width:15%;text-align:right;padding-right:12px">Value</th><th style="width:15%;text-align:right;padding-right:12px">Target</th><th style="width:25%">Status</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Whitespace ratio</td>
+        <td class="metric-val">{{ lay.whitespace_pct }}%</td>
+        <td class="metric-target">≥ 10%</td>
+        <td>{% if lay.whitespace_pct >= 10 %}<span class="status-pill pill-pass">✓ Good</span>{% elif lay.whitespace_pct >= 5 %}<span class="status-pill pill-warn">⚠ Low</span>{% else %}<span class="status-pill pill-fail">✗ Crowded</span>{% endif %}</td>
+      </tr>
+      {% if lay.saliency and not lay.saliency.get('error') %}
+      <tr>
+        <td>Peak saliency on rule-of-thirds</td>
+        <td class="metric-val">{{ lay.saliency.peak_x_pct }}%, {{ lay.saliency.peak_y_pct }}%</td>
+        <td class="metric-target">Near intersection</td>
+        <td>{% if lay.saliency.rule_of_thirds_hit %}<span class="status-pill pill-pass">✓ On thirds</span>{% else %}<span class="status-pill pill-warn">⚠ Off thirds</span>{% endif %}</td>
+      </tr>
+      {% endif %}
+      <tr>
+        <td>Reading flow pattern</td>
+        <td class="metric-val" style="font-size:12px;">{{ lay.reading_flow | e }}</td>
+        <td class="metric-target">Z / F pattern</td>
+        <td><span class="status-pill pill-info">Visual review</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  {# Saliency heatmap #}
+  {% if saliency_b64 %}
+  <hr class="divider">
+  <p style="font-size:12px;color:var(--gray-600);margin-bottom:8px;">Saliency heatmap — where the eye lands first (red = highest attention)</p>
+  <img src="data:image/png;base64,{{ saliency_b64 }}" alt="Saliency heatmap" style="max-width:100%;border-radius:6px;border:1px solid var(--gray-200);">
+  {% endif %}
+
+  {# Visual balance #}
+  {% set bal = lay.get('balance') %}
+  {% if bal and not bal.get('error') %}
+  <hr class="divider">
+  <p style="font-size:12px;color:var(--gray-600);margin-bottom:8px;">
+    Visual balance —
+    {% if bal.balance_type == 'symmetric' %}
+      <span class="status-pill pill-pass">✓ Symmetric</span>
+    {% elif bal.balance_type == 'asymmetric-intentional' %}
+      <span class="status-pill pill-warn">⚠ Asymmetric</span>
+    {% else %}
+      <span class="status-pill pill-fail">✗ Unbalanced</span>
+    {% endif %}
+  </p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:4px;">
+    <div>
+      <div style="font-size:11px;color:var(--gray-400);margin-bottom:4px;">Horizontal split</div>
+      <div style="height:18px;border-radius:9px;overflow:hidden;display:flex;">
+        <div style="width:{{ (bal.left_weight * 100) | round | int }}%;background:var(--blue-mid);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;">L {{ (bal.left_weight * 100) | round | int }}%</div>
+        <div style="flex:1;background:var(--gray-200);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--gray-600);">R {{ (bal.right_weight * 100) | round | int }}%</div>
+      </div>
+    </div>
+    <div>
+      <div style="font-size:11px;color:var(--gray-400);margin-bottom:4px;">Vertical split</div>
+      <div style="height:18px;border-radius:9px;overflow:hidden;display:flex;">
+        <div style="width:{{ (bal.top_weight * 100) | round | int }}%;background:var(--purple-mid);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;">T {{ (bal.top_weight * 100) | round | int }}%</div>
+        <div style="flex:1;background:var(--gray-200);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--gray-600);">B {{ (bal.bottom_weight * 100) | round | int }}%</div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if lay.alignment_issues %}
+  <hr class="divider">
+  <p style="font-size:12px;color:var(--gray-600);margin-bottom:8px;">Alignment issues:</p>
+  {% for issue in lay.alignment_issues %}
+  <div class="rec-item recommended" style="margin-bottom:4px;">⚠ {{ issue | e }}</div>
+  {% endfor %}
+  {% endif %}
+
+  {% if lay.issues %}
+  <hr class="divider">
+  {% for issue in lay.issues %}
+  <div class="info-box">{{ issue | e }}</div>
+  {% endfor %}
+  {% endif %}
+</div>
+
+{# ── 4. PLATFORM & ELEMENTS ── #}
+{% set plat = data.platform %}
+<div class="card">
+  <div class="card-title"><span class="num">4</span> Platform & Elements</div>
+
+  <table class="metric-table" style="margin-bottom:14px;">
+    <thead><tr><th style="width:45%">Check</th><th style="width:25%;text-align:right;padding-right:12px">Value</th><th style="width:30%">Status</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Target platform</td>
+        <td class="metric-val" style="font-size:13px;">{{ plat.platform | e }}</td>
+        <td><span class="status-pill pill-info">{{ plat.target_w }}×{{ plat.target_h }}px</span></td>
+      </tr>
+      <tr>
+        <td>Actual dimensions</td>
+        <td class="metric-val" style="font-size:13px;">{{ plat.actual_w }}×{{ plat.actual_h }}px</td>
+        <td>{% if plat.size_match %}<span class="status-pill pill-pass">✓ Exact match</span>{% elif plat.ar_match %}<span class="status-pill pill-warn">⚠ Correct ratio, wrong size</span>{% else %}<span class="status-pill pill-fail">✗ Wrong dimensions</span>{% endif %}</td>
+      </tr>
+      <tr>
+        <td>Aspect ratio</td>
+        <td class="metric-val" style="font-size:13px;">{{ data.basic.aspect_ratio }}</td>
+        <td>{% if plat.ar_match %}<span class="status-pill pill-pass">✓ Matches platform</span>{% else %}<span class="status-pill pill-fail">✗ Wrong ratio</span>{% endif %}</td>
+      </tr>
+      <tr>
+        <td>DPI / resolution</td>
+        <td class="metric-val" style="font-size:13px;">{{ data.basic.dpi_x }} DPI</td>
+        <td>
+          {% if plat.platform_key == 'print-a3' %}
+            {% if data.basic.dpi_x >= 300 %}<span class="status-pill pill-pass">✓ Print-ready</span>{% else %}<span class="status-pill pill-fail">✗ Below 300 DPI for print</span>{% endif %}
+          {% else %}
+            {% if data.basic.dpi_x >= 72 %}<span class="status-pill pill-pass">✓ Screen OK</span>{% else %}<span class="status-pill pill-warn">⚠ Low for screen</span>{% endif %}
+          {% endif %}
+        </td>
+      </tr>
+      <tr>
+        <td>Safe zone margin</td>
+        <td class="metric-val" style="font-size:13px;">{{ plat.safe_zone_px }}px required</td>
+        <td>
+          {% if plat.safe_zone_issues %}
+            <span class="status-pill pill-fail">✗ {{ plat.safe_zone_issues | length }} violation(s)</span>
+          {% else %}
+            <span class="status-pill pill-pass">✓ Clear</span>
+          {% endif %}
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  {% if plat.safe_zone_issues %}
+  <p style="font-size:12px;color:var(--gray-600);margin-bottom:8px;">Safe zone violations:</p>
+  {% for issue in plat.safe_zone_issues %}
+  <div class="rec-item critical" style="margin-bottom:4px;">{{ issue | e }}</div>
+  {% endfor %}
+  {% endif %}
+
+  {# Face detection #}
+  {% set faces = data.faces %}
+  {% if faces %}
+  <hr class="divider">
+  <p style="font-size:12px;color:var(--gray-600);margin-bottom:8px;">
+    Face detection —
+    <strong>{{ faces.face_count }} face(s) detected</strong>
+    {% if faces.get('error') %}<span class="status-pill pill-na" style="margin-left:6px;">{{ faces.error | e }}</span>{% endif %}
+  </p>
+  {% if faces.faces %}
+  {% for f in faces.faces %}
+  <div class="face-row">
+    <span class="status-pill pill-info">Face {{ loop.index }}</span>
+    <span style="font-size:12px;color:var(--gray-600);">Position: {{ f.x_pct }}%, {{ f.y_pct }}% — Size: {{ f.w_pct }}%×{{ f.h_pct }}%</span>
+    <span class="status-pill {% if faces.safe_zone_ok %}pill-pass{% else %}pill-fail{% endif %}" style="margin-left:auto;">
+      {% if faces.safe_zone_ok %}✓ In safe zone{% else %}✗ Near edge{% endif %}
+    </span>
+  </div>
+  {% endfor %}
+  {% endif %}
+  {% endif %}
+
+  {% if plat.issues %}
+  <hr class="divider">
+  {% for issue in plat.issues %}
+  <div class="info-box">{{ issue | e }}</div>
+  {% endfor %}
+  {% endif %}
+</div>
+
+{# ── 5. OCR TEXT EXTRACT ── #}
+{% set ocr = data.ocr %}
+<div class="card">
+  <div class="card-title"><span class="num">5</span> OCR Text Extract</div>
+  {% if ocr.get('error') %}
+  <p class="empty-note">{{ ocr.error | e }}</p>
+  {% elif ocr.total_blocks == 0 %}
+  <p class="empty-note">No text detected — verify text is sharp and high-contrast.</p>
+  {% else %}
+  <p style="font-size:12px;color:var(--gray-600);margin-bottom:8px;">{{ ocr.total_blocks }} text block(s) extracted:</p>
+  <div class="ocr-block">{% for item in ocr.items %}{{ item.text | e }}
+{% endfor %}</div>
+  {% if ocr.get('spell_issues') %}
+  <hr class="divider">
+  <p style="font-size:12px;color:var(--gray-600);margin-bottom:8px;">Spelling / grammar flags:</p>
+  {% for issue in ocr.spell_issues %}
+  <div class="rec-item recommended" style="margin-bottom:4px;">
+    ⚠ <strong>{{ issue.word | e }}</strong>
+    {% if issue.suggestion %} → <em>{{ issue.suggestion | e }}</em>{% endif %}
+    {% if issue.context %} &nbsp;<span style="color:var(--gray-400);font-size:11px;">"…{{ issue.context | e }}…"</span>{% endif %}
+  </div>
+  {% endfor %}
+  {% endif %}
+  {% endif %}
+</div>
+
+{# ── 6. RECOMMENDATIONS ── #}
+{% set rec = data.recommendations %}
+<div class="card">
+  <div class="card-title"><span class="num">6</span> Recommendations</div>
+
+  {% if rec.critical %}
+  <div class="rec-section">
+    <div class="rec-header"><div class="rec-dot dot-critical"></div><span style="color:var(--red);">Critical — fix before submission</span></div>
+    <div class="rec-list">
+      {% for r in rec.critical %}<div class="rec-item critical">{{ r | e }}</div>{% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if rec.recommended %}
+  <div class="rec-section">
+    <div class="rec-header"><div class="rec-dot dot-recommended"></div><span style="color:var(--amber);">Recommended — improves quality</span></div>
+    <div class="rec-list">
+      {% for r in rec.recommended %}<div class="rec-item recommended">{{ r | e }}</div>{% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if rec.polish %}
+  <div class="rec-section">
+    <div class="rec-header"><div class="rec-dot dot-polish"></div><span style="color:var(--blue);">Polish — nice to have</span></div>
+    <div class="rec-list">
+      {% for r in rec.polish %}<div class="rec-item polish">{{ r | e }}</div>{% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+</div>
+</body>
+</html>

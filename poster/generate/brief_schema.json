@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Poster Brief",
+  "description": "Captured during Stage 1 by the orchestrating LLM agent. All fields except event/platform are optional but recommended.",
+  "type": "object",
+  "required": ["event", "platform"],
+  "properties": {
+    "event": {
+      "type": "string",
+      "description": "Name or topic of the poster (e.g. 'Anugerah Belia 2026', 'Mental Health Week')."
+    },
+    "date": {
+      "type": "string",
+      "description": "ISO date or human-readable date string. Omit if not time-bound."
+    },
+    "venue": {
+      "type": "string",
+      "description": "Where it happens, if applicable."
+    },
+    "audience": {
+      "type": "string",
+      "description": "Who the poster is aimed at (e.g. 'undergrad students', 'first-year media majors')."
+    },
+    "vibe": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["playful", "vibrant", "elegant", "editorial", "bold", "minimal", "warm", "cool", "retro", "futuristic", "academic"]
+      },
+      "description": "1-3 mood tags. Drives font + decorative motif selection."
+    },
+    "must_include": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Mandatory text/marks (e.g. 'UM logo', 'RSVP QR', 'Free admission')."
+    },
+    "language": {
+      "type": "string",
+      "enum": ["en", "bm", "mixed"],
+      "default": "en"
+    },
+    "platform": {
+      "type": "string",
+      "enum": ["ig-post", "ig-story", "fb-cover", "x-header", "print-a3"],
+      "default": "ig-post"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Free-form notes from the user that don't fit the above fields."
+    }
+  }
+}

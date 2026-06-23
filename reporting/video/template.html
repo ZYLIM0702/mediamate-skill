@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Video Audit — {{ data.metadata.title | e }}</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --blue:        #1e40af;
+  --blue-mid:    #3b82f6;
+  --blue-light:  #dbeafe;
+  --blue-bg:     #eff6ff;
+  --green:       #065f46;
+  --green-mid:   #10b981;
+  --green-light: #d1fae5;
+  --amber:       #78350f;
+  --amber-mid:   #f59e0b;
+  --amber-light: #fef3c7;
+  --red:         #7f1d1d;
+  --red-mid:     #ef4444;
+  --red-light:   #fee2e2;
+  --purple:      #4c1d95;
+  --purple-mid:  #8b5cf6;
+  --purple-light:#ede9fe;
+  --gray-50:     #f8fafc;
+  --gray-100:    #f1f5f9;
+  --gray-200:    #e2e8f0;
+  --gray-400:    #94a3b8;
+  --gray-600:    #475569;
+  --gray-700:    #334155;
+  --gray-900:    #0f172a;
+  --radius:      8px;
+  --shadow:      0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-md:   0 4px 6px -1px rgba(0,0,0,.1), 0 2px 4px -1px rgba(0,0,0,.06);
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px; line-height: 1.6;
+  color: var(--gray-900); background: var(--gray-50);
+}
+.page { max-width: 1000px; margin: 0 auto; padding: 24px 16px 64px; }
+.card {
+  background: #fff; border: 1px solid var(--gray-200);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 24px; margin-bottom: 16px;
+}
+.card-title {
+  font-size: 13px; font-weight: 700; letter-spacing: .07em;
+  text-transform: uppercase; color: var(--gray-600);
+  margin-bottom: 14px; display: flex; align-items: center; gap: 8px;
+}
+.card-title .num {
+  width: 22px; height: 22px; background: var(--blue); color: #fff;
+  border-radius: 50%; font-size: 11px;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+
+/* ── Header ── */
+.header {
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #1e40af 100%);
+  color: #fff; border-radius: var(--radius); padding: 32px;
+  margin-bottom: 16px; box-shadow: var(--shadow-md);
+  position: relative; overflow: hidden;
+}
+.header::before {
+  content: ''; position: absolute; top: -40px; right: -40px;
+  width: 200px; height: 200px; border-radius: 50%;
+  background: rgba(255,255,255,.05);
+}
+.header-layout { display: flex; gap: 24px; align-items: flex-start; }
+.header-main { flex: 1; }
+.header-label { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .7; margin-bottom: 6px; }
+.header-title { font-size: 20px; font-weight: 700; line-height: 1.3; margin-bottom: 8px; }
+.header-meta { font-size: 12px; opacity: .75; display: flex; gap: 16px; flex-wrap: wrap; }
+.header-meta span::before { content: '· '; }
+.header-meta span:first-child::before { content: ''; }
+.grade-block { text-align: center; flex-shrink: 0; }
+.grade-circle {
+  width: 72px; height: 72px; border-radius: 50%;
+  background: rgba(255,255,255,.15); border: 3px solid rgba(255,255,255,.4);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  margin: 0 auto 6px;
+}
+.grade-letter { font-size: 28px; font-weight: 800; line-height: 1; }
+.grade-score { font-size: 11px; opacity: .8; }
+.grade-label { font-size: 11px; opacity: .7; }
+
+/* ── Score cards ── */
+.score-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 16px; }
+@media (max-width: 640px) { .score-grid { grid-template-columns: repeat(2,1fr); } }
+.score-card {
+  background: #fff; border: 1px solid var(--gray-200);
+  border-radius: var(--radius); padding: 16px; text-align: center;
+  box-shadow: var(--shadow);
+}
+.score-card .sc-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--gray-600); margin-bottom: 6px; }
+.score-card .sc-val { font-size: 30px; font-weight: 800; line-height: 1; }
+.score-card .sc-denom { font-size: 13px; color: var(--gray-400); }
+.score-card.blue .sc-val { color: var(--blue); }
+.score-card.green .sc-val { color: var(--green-mid); }
+.score-card.amber .sc-val { color: var(--amber-mid); }
+.score-card.purple .sc-val { color: var(--purple-mid); }
+
+/* ── Tables ── */
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; padding: 7px 10px; background: var(--gray-100); font-weight: 600; font-size: 12px; color: var(--gray-700); border-bottom: 1px solid var(--gray-200); }
+td { padding: 7px 10px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+tr:last-child td { border-bottom: none; }
+
+/* ── Badges ── */
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.badge-green { background: var(--green-light); color: var(--green); }
+.badge-red { background: var(--red-light); color: var(--red); }
+.badge-amber { background: var(--amber-light); color: var(--amber); }
+.badge-blue { background: var(--blue-light); color: var(--blue); }
+.badge-purple { background: var(--purple-light); color: var(--purple); }
+.badge-gray { background: var(--gray-100); color: var(--gray-600); }
+
+/* ── Metric row ── */
+.metric-row { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.metric { background: var(--gray-100); border-radius: 6px; padding: 10px 14px; flex: 1; min-width: 110px; }
+.metric .m-val { font-size: 20px; font-weight: 700; }
+.metric .m-lbl { font-size: 11px; color: var(--gray-600); margin-top: 2px; }
+
+/* ── Keyframes grid ── */
+.frames-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+@media (max-width: 560px) { .frames-grid { grid-template-columns: repeat(2,1fr); } }
+.frame-cell { position: relative; border-radius: 6px; overflow: hidden; background: #000; }
+.frame-cell img { width: 100%; display: block; }
+.frame-cell .frame-label {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  background: rgba(0,0,0,.6); color: #fff; font-size: 10px; padding: 3px 6px;
+  display: flex; justify-content: space-between;
+}
+.frame-flag { padding: 1px 5px; border-radius: 3px; font-size: 9px; font-weight: 700; }
+.flag-blur { background: #ef4444; }
+.flag-over { background: #f97316; }
+.flag-under { background: #6366f1; }
+.flag-ok { background: #10b981; }
+
+/* ── Pacing bar ── */
+.pacing-bar { height: 12px; border-radius: 6px; background: var(--gray-200); position: relative; margin: 8px 0; }
+.pacing-fill { height: 100%; border-radius: 6px; background: var(--blue-mid); transition: width .3s; }
+.pacing-range {
+  position: absolute; top: 0; height: 100%;
+  background: rgba(16,185,129,.25); border-radius: 6px;
+}
+
+/* ── Recs ── */
+.rec-list { list-style: none; }
+.rec-list li {
+  padding: 9px 12px; border-radius: 6px; margin-bottom: 6px; font-size: 13px;
+  display: flex; gap: 10px; align-items: flex-start;
+}
+.rec-list li .ri { font-size: 16px; flex-shrink: 0; }
+.rec-list.critical li { background: var(--red-light); color: var(--red); }
+.rec-list.recommended li { background: var(--amber-light); color: var(--amber); }
+.rec-list.polish li { background: var(--blue-light); color: var(--blue); }
+.rec-list li em { display: block; font-style: normal; font-weight: 700; margin-bottom: 1px; }
+
+/* ── Music ── */
+.music-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.music-thumb { width: 48px; height: 48px; border-radius: 6px; object-fit: cover; }
+.music-info .mi-title { font-weight: 700; font-size: 13px; }
+.music-info .mi-sub { font-size: 11px; color: var(--gray-600); }
+
+/* ── Transcript excerpt ── */
+.excerpt { background: var(--gray-100); border-radius: 6px; padding: 14px 16px; font-size: 13px; line-height: 1.7; color: var(--gray-700); font-style: italic; border-left: 3px solid var(--blue-mid); }
+
+/* ── Storytelling ── */
+.story-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+@media (max-width: 560px) { .story-row { grid-template-columns: 1fr; } }
+.story-block { background: var(--gray-100); border-radius: 6px; padding: 12px; }
+.story-block .sb-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--gray-600); margin-bottom: 6px; }
+.story-block .sb-body { font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- ── Header ── -->
+<div class="header">
+  <div class="header-layout">
+    <div class="header-main">
+      <div class="header-label">Video Audit Report</div>
+      <div class="header-title">{{ data.metadata.title | e }}</div>
+      <div class="header-meta">
+        <span>{{ data.metadata.platform | e }}</span>
+        <span>{{ data.metadata.duration_hms | e }}</span>
+        {% if data.metadata.analyzed_at %}<span>{{ data.metadata.analyzed_at | e }}</span>{% endif %}
+        {% if data.metadata.video_codec %}<span>{{ data.metadata.video_codec | upper | e }} · {{ data.metadata.resolution | e }}</span>{% endif %}
+      </div>
+    </div>
+    <div class="grade-block">
+      <div class="grade-circle">
+        <span class="grade-letter">{{ data.scores.grade | e }}</span>
+      </div>
+      <div class="grade-score">{{ data.scores.total }}/100</div>
+      <div class="grade-label">Overall</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Score cards ── -->
+<div class="score-grid">
+  <div class="score-card blue">
+    <div class="sc-label">Technical</div>
+    <div class="sc-val">{{ data.scores.technical }}<span class="sc-denom">/25</span></div>
+  </div>
+  <div class="score-card green">
+    <div class="sc-label">Audio &amp; Speech</div>
+    <div class="sc-val">{{ data.scores.audio_speech }}<span class="sc-denom">/25</span></div>
+  </div>
+  <div class="score-card amber">
+    <div class="sc-label">Pacing &amp; Edit</div>
+    <div class="sc-val">{{ data.scores.pacing_edit }}<span class="sc-denom">/25</span></div>
+  </div>
+  <div class="score-card purple">
+    <div class="sc-label">Storytelling</div>
+    <div class="sc-val">{{ data.scores.storytelling }}<span class="sc-denom">/25</span></div>
+  </div>
+</div>
+
+<!-- ── 1. Technical quality ── -->
+<div class="card">
+  <div class="card-title"><span class="num">1</span> Technical Quality</div>
+  <div class="metric-row">
+    <div class="metric">
+      <div class="m-val">{{ data.technical.resolution | e }}</div>
+      <div class="m-lbl">Resolution</div>
+    </div>
+    <div class="metric">
+      <div class="m-val">{{ data.technical.fps }} fps</div>
+      <div class="m-lbl">Frame rate</div>
+    </div>
+    <div class="metric">
+      <div class="m-val">{{ data.technical.bitrate_kbps }} kbps</div>
+      <div class="m-lbl">Bitrate</div>
+    </div>
+    <div class="metric">
+      <div class="m-val">{{ data.technical.size_mb }} MB</div>
+      <div class="m-lbl">File size</div>
+    </div>
+    <div class="metric">
+      <div class="m-val">{{ data.technical.video_codec | upper | e }}</div>
+      <div class="m-lbl">Video codec</div>
+    </div>
+    <div class="metric">
+      <div class="m-val">{{ data.technical.audio_codec | upper | e }}</div>
+      <div class="m-lbl">Audio codec</div>
+    </div>
+  </div>
+  <table>
+    <thead><tr><th>Check</th><th>Value</th><th>Status</th><th>Note</th></tr></thead>
+    <tbody>
+    {% for row in data.technical.checks %}
+    <tr>
+      <td>{{ row.check | e }}</td>
+      <td>{{ row.value | e }}</td>
+      <td>
+        {% if row.ok %}
+          <span class="badge badge-green">PASS</span>
+        {% else %}
+          <span class="badge badge-red">FAIL</span>
+        {% endif %}
+      </td>
+      <td style="color:var(--gray-600)">{{ row.note | e }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ── 2. Audio & Speech ── -->
+<div class="card">
+  <div class="card-title"><span class="num">2</span> Audio &amp; Speech</div>
+  <div class="metric-row">
+    <div class="metric">
+      <div class="m-val">{{ data.audio.integrated_lufs }} LUFS</div>
+      <div class="m-lbl">Integrated loudness</div>
+    </div>
+    <div class="metric">
+      <div class="m-val">{{ data.audio.true_peak_dbtp }} dBTP</div>
+      <div class="m-lbl">True peak</div>
+    </div>
+    <div class="metric">
+      <div class="m-val">{{ data.audio.loudness_range_lu }} LU</div>
+      <div class="m-lbl">Loudness range</div>
+    </div>
+    <div class="metric">
+      <div class="m-val">{{ data.speech.wpm }} wpm</div>
+      <div class="m-lbl">Speaking rate</div>
+    </div>
+    <div class="metric">
+      <div class="m-val">{{ data.speech.filler_per_min }}/min</div>
+      <div class="m-lbl">Filler words</div>
+    </div>
+    <div class="metric">
+      <div class="m-val">{{ data.speech.word_count }}</div>
+      <div class="m-lbl">Total words</div>
+    </div>
+  </div>
+
+  {% if data.speech.lufs_note %}
+  <p style="font-size:12px;color:var(--gray-600);margin-bottom:12px;">
+    <strong>Loudness note:</strong> {{ data.speech.lufs_note | e }}
+  </p>
+  {% endif %}
+
+  {% if data.speech.filler_examples %}
+  <p style="font-size:12px;margin-bottom:12px;">
+    <strong>Filler words found:</strong>
+    {% for f in data.speech.filler_examples %}
+      <span class="badge badge-amber">{{ f | e }}</span>
+    {% endfor %}
+  </p>
+  {% endif %}
+
+  {% if data.speech.excerpt %}
+  <div class="excerpt">{{ data.speech.excerpt | e }}</div>
+  {% endif %}
+
+  {% if data.music and data.music | length > 0 %}
+  <div style="margin-top:16px;">
+    <div style="font-size:12px;font-weight:700;margin-bottom:10px;">Music identified</div>
+    {% for track in data.music %}
+    <div class="music-row" style="margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--gray-200);">
+      {% if track.cover_art %}
+      <img class="music-thumb" src="{{ track.cover_art | e }}" alt="cover">
+      {% endif %}
+      <div class="music-info">
+        <div class="mi-title">{{ track.title | e }}</div>
+        <div class="mi-sub">{{ track.artist | e }}{% if track.album %} — {{ track.album | e }}{% endif %}{% if track.year %} ({{ track.year }}){% endif %}</div>
+        {% if track.timestamp %}<div class="mi-sub">At {{ track.timestamp | e }}</div>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+<!-- ── 3. Keyframes ── -->
+{% if keyframes and keyframes | length > 0 %}
+<div class="card">
+  <div class="card-title"><span class="num">3</span> Keyframes — Blur &amp; Exposure</div>
+  <div class="frames-grid">
+    {% for kf in keyframes %}
+    <div class="frame-cell">
+      <img src="data:{{ kf.mime | e }};base64,{{ kf.b64 }}" alt="{{ kf.name | e }}">
+      <div class="frame-label">
+        <span>{{ kf.name | e }}</span>
+        {% set frame_data = data.frames | selectattr("frame", "equalto", kf.name) | first %}
+        {% if frame_data %}
+          {% if frame_data.blur_flag %}
+            <span class="frame-flag flag-blur">BLUR</span>
+          {% elif frame_data.overexposed %}
+            <span class="frame-flag flag-over">OVER</span>
+          {% elif frame_data.underexposed %}
+            <span class="frame-flag flag-under">DARK</span>
+          {% else %}
+            <span class="frame-flag flag-ok">OK</span>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% if data.frames and data.frames | length > 0 %}
+  <table style="margin-top:14px;">
+    <thead><tr><th>Frame</th><th>Sharpness (Lap.)</th><th>Brightness</th><th>Flags</th></tr></thead>
+    <tbody>
+    {% for f in data.frames %}
+    <tr>
+      <td>{{ f.frame | e }}</td>
+      <td>{{ f.laplacian }}</td>
+      <td>{{ f.mean_brightness }}</td>
+      <td>
+        {% if f.blur_flag %}<span class="badge badge-red">Blurry</span>{% endif %}
+        {% if f.overexposed %}<span class="badge badge-amber">Overexposed</span>{% endif %}
+        {% if f.underexposed %}<span class="badge badge-purple">Underexposed</span>{% endif %}
+        {% if not f.blur_flag and not f.overexposed and not f.underexposed %}<span class="badge badge-green">OK</span>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% if data.shake %}
+  <div style="margin-top:14px;font-size:13px;">
+    <strong>Camera shake:</strong>
+    avg flow {{ data.shake.avg_flow }}
+    {% if data.shake.shake_flag %}
+      <span class="badge badge-red" style="margin-left:6px;">Shake detected</span>
+    {% else %}
+      <span class="badge badge-green" style="margin-left:6px;">Stable</span>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+<!-- ── 4. Pacing & editing ── -->
+<div class="card">
+  <div class="card-title"><span class="num">4</span> Pacing &amp; Editing</div>
+  <div class="metric-row">
+    <div class="metric">
+      <div class="m-val">{{ data.pacing.cut_count }}</div>
+      <div class="m-lbl">Total cuts</div>
+    </div>
+    <div class="metric">
+      <div class="m-val">{{ data.pacing.cuts_per_min }}</div>
+      <div class="m-lbl">Cuts/min</div>
+    </div>
+    <div class="metric">
+      <div class="m-val">{{ data.pacing.cpm_benchmark | e }}</div>
+      <div class="m-lbl">Platform benchmark</div>
+    </div>
+    <div class="metric">
+      <div class="m-val">{{ data.pacing.pacing_assessment | e }}</div>
+      <div class="m-lbl">Assessment</div>
+    </div>
+  </div>
+
+  {% set cpm = data.pacing.cuts_per_min %}
+  {% set low = data.pacing.cpm_low %}
+  {% set high = data.pacing.cpm_high %}
+  {% set max_display = (high * 1.5) | int %}
+  {% if max_display > 0 %}
+  <div style="position:relative;margin:4px 0 6px;">
+    <div class="pacing-bar">
+      {% set range_left = (low / max_display * 100) | round(1) %}
+      {% set range_w = ((high - low) / max_display * 100) | round(1) %}
+      <div class="pacing-range" style="left:{{ range_left }}%;width:{{ range_w }}%;"></div>
+      {% set fill = [cpm, max_display] | min %}
+      <div class="pacing-fill" style="width:{{ (fill / max_display * 100) | round(1) }}%;"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--gray-400);margin-top:2px;">
+      <span>0</span>
+      <span style="position:absolute;left:{{ range_left }}%">{{ low }} cpm</span>
+      <span>{{ max_display }}+ cpm</span>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if data.pacing.pacing_notes %}
+  <p style="font-size:12px;color:var(--gray-600);margin-top:10px;">{{ data.pacing.pacing_notes | e }}</p>
+  {% endif %}
+</div>
+
+<!-- ── 5. Platform compliance ── -->
+<div class="card">
+  <div class="card-title"><span class="num">5</span> Platform Compliance — {{ data.platform.platform | e }}</div>
+  <table>
+    <thead><tr><th>Check</th><th>Status</th><th>Detail</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Resolution</td>
+        <td>{% if data.platform.resolution_ok %}<span class="badge badge-green">PASS</span>{% else %}<span class="badge badge-red">FAIL</span>{% endif %}</td>
+        <td style="color:var(--gray-600)">{{ data.platform.resolution_flag | e }}</td>
+      </tr>
+      <tr>
+        <td>Frame rate</td>
+        <td>{% if data.platform.fps_ok %}<span class="badge badge-green">PASS</span>{% else %}<span class="badge badge-amber">WARN</span>{% endif %}</td>
+        <td style="color:var(--gray-600)">{{ data.platform.fps_flag | e }}</td>
+      </tr>
+      <tr>
+        <td>Aspect ratio</td>
+        <td>{% if data.platform.ar_match %}<span class="badge badge-green">PASS</span>{% else %}<span class="badge badge-red">FAIL</span>{% endif %}</td>
+        <td style="color:var(--gray-600)">{{ data.technical.resolution | e }} → target {{ data.platform.platform | e }}</td>
+      </tr>
+      <tr>
+        <td>Bitrate</td>
+        <td>{% if data.platform.bitrate_ok %}<span class="badge badge-green">PASS</span>{% else %}<span class="badge badge-red">FAIL</span>{% endif %}</td>
+        <td style="color:var(--gray-600)">{{ data.platform.bitrate_flag | e }}</td>
+      </tr>
+      <tr>
+        <td>Duration</td>
+        <td>{% if data.platform.duration_ok %}<span class="badge badge-green">PASS</span>{% else %}<span class="badge badge-red">FAIL</span>{% endif %}</td>
+        <td style="color:var(--gray-600)">{{ data.platform.duration_flag | e }}</td>
+      </tr>
+      <tr>
+        <td>Audio loudness</td>
+        <td>
+          {% if data.audio.lufs_ok %}
+            <span class="badge badge-green">PASS</span>
+          {% else %}
+            <span class="badge badge-amber">WARN</span>
+          {% endif %}
+        </td>
+        <td style="color:var(--gray-600)">{{ data.audio.integrated_lufs }} LUFS — target {{ data.platform.lufs_target }} LUFS</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ── 6. Storytelling & composition ── -->
+<div class="card">
+  <div class="card-title"><span class="num">6</span> Storytelling &amp; Composition</div>
+  <div class="story-row">
+    <div class="story-block">
+      <div class="sb-title">Hook (0–15s)</div>
+      <div class="sb-body">
+        <div style="margin-bottom:6px;">
+          {% if data.storytelling.hook_ok %}
+            <span class="badge badge-green">Effective</span>
+          {% else %}
+            <span class="badge badge-amber">Weak</span>
+          {% endif %}
+        </div>
+        {{ data.storytelling.hook_notes | e }}
+      </div>
+    </div>
+    <div class="story-block">
+      <div class="sb-title">Body / Development</div>
+      <div class="sb-body">{{ data.storytelling.body_notes | e }}</div>
+    </div>
+    <div class="story-block">
+      <div class="sb-title">Outro / CTA</div>
+      <div class="sb-body">
+        <div style="margin-bottom:6px;">
+          {% if data.storytelling.cta_present %}
+            <span class="badge badge-green">CTA present</span>
+          {% else %}
+            <span class="badge badge-red">No CTA</span>
+          {% endif %}
+        </div>
+        {{ data.storytelling.outro_notes | e }}
+      </div>
+    </div>
+  </div>
+
+  {% if data.storytelling.composition_notes %}
+  <div style="margin-top:16px;">
+    <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Composition &amp; Lighting</div>
+    <p style="font-size:13px;color:var(--gray-700);">{{ data.storytelling.composition_notes | e }}</p>
+  </div>
+  {% endif %}
+
+  {% if data.storytelling.b_roll_notes %}
+  <div style="margin-top:12px;">
+    <div style="font-size:12px;font-weight:700;margin-bottom:4px;">B-roll &amp; Visual variety</div>
+    <p style="font-size:13px;color:var(--gray-700);">{{ data.storytelling.b_roll_notes | e }}</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ── 7. Recommendations ── -->
+{% if data.recommendations.critical or data.recommendations.recommended or data.recommendations.polish %}
+<div class="card">
+  <div class="card-title"><span class="num">7</span> Recommendations</div>
+  {% if data.recommendations.critical %}
+  <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--red);margin-bottom:6px;">Critical</div>
+  <ul class="rec-list critical" style="margin-bottom:14px;">
+    {% for r in data.recommendations.critical %}
+    <li><span class="ri">&#9888;</span><div><em>{{ r.title | e }}</em>{{ r.detail | e }}</div></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if data.recommendations.recommended %}
+  <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--amber);margin-bottom:6px;">Recommended</div>
+  <ul class="rec-list recommended" style="margin-bottom:14px;">
+    {% for r in data.recommendations.recommended %}
+    <li><span class="ri">&#8635;</span><div><em>{{ r.title | e }}</em>{{ r.detail | e }}</div></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if data.recommendations.polish %}
+  <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--blue);margin-bottom:6px;">Polish</div>
+  <ul class="rec-list polish">
+    {% for r in data.recommendations.polish %}
+    <li><span class="ri">&#10003;</span><div><em>{{ r.title | e }}</em>{{ r.detail | e }}</div></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>
+{% endif %}
+
+<div style="text-align:center;font-size:11px;color:var(--gray-400);margin-top:32px;">
+  Generated by media-comm-skills · video audit · {{ data.metadata.analyzed_at | e }}
+</div>
+</div>
+</body>
+</html>

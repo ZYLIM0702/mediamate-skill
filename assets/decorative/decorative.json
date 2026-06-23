@@ -1,0 +1,15 @@
+{
+  "_meta": {
+    "description": "Curated CC0 / free-license decorative SVGs for poster composition. Populate the subfolders manually with assets from the sources below, then list each entry here.",
+    "sources": [
+      "https://www.svgrepo.com (filter: CC0, Public Domain)",
+      "https://undraw.co (MIT)",
+      "https://storyset.com (CC, attribution required for some)",
+      "https://haikei.app (generate blobs/waves, export as SVG)",
+      "https://blobmaker.app (CC0 blobs)"
+    ],
+    "license_notes": "Always confirm license before adding. Prefer CC0 / Public Domain. If MIT or CC-BY, note attribution in the 'license' field below."
+  },
+  "items": [
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "_meta": {
+    "description": "Curated Google Font pairs for posters. Each pair = (display, body). All free, web-loaded via fonts.googleapis.com.",
+    "loader_url_template": "https://fonts.googleapis.com/css2?family={display}:wght@700;900&family={body}:wght@400;600&display=swap"
+  },
+  "pairs": [
+    {
+      "id": "editorial-serif",
+      "display": "Playfair Display",
+      "body": "Inter",
+      "vibe_tags": ["elegant", "editorial", "academic"]
+    },
+    {
+      "id": "modern-sans",
+      "display": "Space Grotesk",
+      "body": "Inter",
+      "vibe_tags": ["minimal", "futuristic", "cool"]
+    },
+    {
+      "id": "playful-display",
+      "display": "Fraunces",
+      "body": "DM Sans",
+      "vibe_tags": ["playful", "warm", "editorial"]
+    },
+    {
+      "id": "bold-impact",
+      "display": "Anton",
+      "body": "Roboto",
+      "vibe_tags": ["bold", "vibrant"]
+    },
+    {
+      "id": "retro-display",
+      "display": "Bungee",
+      "body": "Work Sans",
+      "vibe_tags": ["retro", "playful", "vibrant"]
+    },
+    {
+      "id": "warm-humanist",
+      "display": "Recoleta",
+      "body": "Nunito",
+      "vibe_tags": ["warm", "playful", "elegant"],
+      "_note": "Recoleta is on Fontshare, not Google Fonts. Use 'Lora' as drop-in Google alternative."
+    },
+    {
+      "id": "swiss-grid",
+      "display": "Archivo Black",
+      "body": "Archivo",
+      "vibe_tags": ["minimal", "bold", "editorial"]
+    },
+    {
+      "id": "tech-mono",
+      "display": "JetBrains Mono",
+      "body": "Inter",
+      "vibe_tags": ["futuristic", "cool", "minimal"]
+    },
+    {
+      "id": "soft-rounded",
+      "display": "Quicksand",
+      "body": "Nunito",
+      "vibe_tags": ["playful", "warm", "minimal"]
+    },
+    {
+      "id": "high-contrast",
+      "display": "Bodoni Moda",
+      "body": "Manrope",
+      "vibe_tags": ["elegant", "editorial", "bold"]
+    },
+    {
+      "id": "geometric-poster",
+      "display": "Bebas Neue",
+      "body": "Open Sans",
+      "vibe_tags": ["bold", "vibrant", "retro"]
+    },
+    {
+      "id": "academic-serif",
+      "display": "Cormorant Garamond",
+      "body": "Source Sans 3",
+      "vibe_tags": ["academic", "elegant", "editorial"]
+    }
+  ]
+}

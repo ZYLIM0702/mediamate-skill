@@ -1,0 +1,28 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+
+# Generated artifacts
+assets/outputs/
+!assets/outputs/.gitkeep
+
+# OS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
+
+memory/
+assets/samples/*.mp4
+*.part
+
+# Environment
+.env 
+
+# Implementation
+IMPLEMENTATION.md

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trend Report — {{ data.metadata.topic | e }}</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --blue: #1e40af; --blue-mid: #3b82f6; --blue-light: #dbeafe; --blue-bg: #eff6ff;
+  --green: #065f46; --green-mid: #10b981; --green-light: #d1fae5;
+  --amber: #78350f; --amber-mid: #f59e0b; --amber-light: #fef3c7;
+  --red: #7f1d1d; --red-mid: #ef4444; --red-light: #fee2e2;
+  --purple: #4c1d95; --purple-mid: #8b5cf6; --purple-light: #ede9fe;
+  --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+  --gray-400: #94a3b8; --gray-600: #475569; --gray-700: #334155; --gray-900: #0f172a;
+  --radius: 8px;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+}
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; line-height: 1.6; color: var(--gray-900); background: var(--gray-50); }
+a { color: var(--blue-mid); }
+.page { max-width: 900px; margin: 0 auto; padding: 24px 16px 64px; }
+.card { background: #fff; border: 1px solid var(--gray-200); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px; margin-bottom: 16px; }
+.card-title { font-size: 13px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--gray-600); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+.card-title .num { width: 22px; height: 22px; background: var(--blue); color: #fff; border-radius: 50%; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+.report-header { background: linear-gradient(135deg, #1e3a5f 0%, #1e40af 100%); color: #fff; border-radius: var(--radius); padding: 32px; margin-bottom: 16px; display: flex; align-items: center; gap: 32px; }
+.score-circle { width: 100px; height: 100px; border-radius: 50%; border: 4px solid rgba(255,255,255,.3); display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
+.score-circle .score-num { font-size: 32px; font-weight: 800; line-height: 1; }
+.score-circle .score-label { font-size: 11px; opacity: .7; margin-top: 2px; }
+.header-info h1 { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+.header-meta { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; }
+.header-meta span { font-size: 12px; opacity: .8; }
+.grade-badge { display: inline-block; padding: 3px 12px; border-radius: 20px; font-weight: 700; font-size: 16px; }
+.grade-A { background: var(--green-light); color: var(--green); }
+.grade-B { background: var(--blue-light); color: var(--blue); }
+.grade-C { background: var(--amber-light); color: var(--amber); }
+.grade-D { background: var(--red-light); color: var(--red); }
+.grade-F { background: #fce7f3; color: #9d174d; }
+
+.score-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.score-card { background: #fff; border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+.score-card .dimension { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--gray-600); margin-bottom: 6px; }
+.score-card .pts { font-size: 28px; font-weight: 800; color: var(--blue); }
+.score-card .pts span { font-size: 14px; font-weight: 400; color: var(--gray-400); }
+.score-bar { height: 6px; background: var(--gray-100); border-radius: 3px; margin-top: 8px; }
+.score-bar-fill { height: 100%; border-radius: 3px; background: var(--blue-mid); }
+
+.source-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.source-card { border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 12px; text-align: center; }
+.source-card.ok { border-color: var(--green-mid); background: var(--green-light); }
+.source-card.fail { border-color: var(--gray-200); background: var(--gray-50); opacity: .6; }
+.source-card .src-name { font-size: 12px; font-weight: 700; }
+.source-card .src-stat { font-size: 11px; color: var(--gray-600); margin-top: 4px; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+.dot-green { background: var(--green-mid); }
+.dot-gray { background: var(--gray-400); }
+
+.tone-positive { color: var(--green); font-weight: 700; }
+.tone-neutral { color: var(--amber); font-weight: 700; }
+.tone-negative { color: var(--red); font-weight: 700; }
+.tone-critical { color: #9d174d; font-weight: 700; }
+
+.impl-list { list-style: none; }
+.impl-list li { padding: 8px 12px; border-radius: 6px; margin-bottom: 6px; font-size: 13px; display: flex; gap: 10px; align-items: flex-start; }
+.impl-list li .badge { flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; margin-top: 1px; }
+.impl-critical li { background: var(--red-light); }
+.impl-critical .badge { background: var(--red-mid); color: #fff; }
+.impl-recommended li { background: var(--amber-light); }
+.impl-recommended .badge { background: var(--amber-mid); color: #fff; }
+.impl-watch li { background: var(--gray-100); }
+.impl-watch .badge { background: var(--gray-400); color: #fff; }
+
+.pill { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; background: var(--blue-light); color: var(--blue); margin: 2px; }
+.pill-purple { background: var(--purple-light); color: var(--purple); }
+
+.article-list { list-style: none; }
+.article-list li { padding: 6px 0; border-bottom: 1px solid var(--gray-100); font-size: 13px; }
+.article-list li:last-child { border-bottom: none; }
+.article-list li.has-thumb { display: flex; gap: 12px; align-items: flex-start; }
+.article-thumb { width: 96px; height: 64px; object-fit: cover; border-radius: 6px; flex-shrink: 0; border: 1px solid var(--gray-200); }
+
+.image-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.trend-figure { margin: 0; }
+.trend-img { width: 100%; max-height: 280px; object-fit: cover; border-radius: 6px; display: block; border: 1px solid var(--gray-200); }
+.trend-img-caption { font-size: 11px; color: var(--gray-600); margin-top: 6px; font-style: italic; }
+@media (max-width: 600px) { .image-grid { grid-template-columns: 1fr; } }
+
+.dir-growing { background: var(--green-light); color: var(--green); padding: 2px 10px; border-radius: 12px; font-weight: 700; font-size: 12px; }
+.dir-flat { background: var(--gray-100); color: var(--gray-600); padding: 2px 10px; border-radius: 12px; font-weight: 700; font-size: 12px; }
+.dir-declining { background: var(--red-light); color: var(--red); padding: 2px 10px; border-radius: 12px; font-weight: 700; font-size: 12px; }
+
+.section-label { font-size: 12px; font-weight: 700; color: var(--gray-600); letter-spacing: .05em; text-transform: uppercase; margin-bottom: 8px; }
+footer { text-align: center; font-size: 11px; color: var(--gray-400); margin-top: 32px; }
+
+@media (max-width: 600px) {
+  .score-grid { grid-template-columns: 1fr; }
+  .source-grid { grid-template-columns: 1fr; }
+  .report-header { flex-direction: column; gap: 16px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- Header -->
+<div class="report-header">
+  <div class="score-circle">
+    <div class="score-num">{{ data.scores.total }}</div>
+    <div class="score-label">/ 100</div>
+  </div>
+  <div class="header-info">
+    <h1>{{ data.metadata.topic | e }}</h1>
+    <div style="margin-top:6px">
+      <span class="grade-badge grade-{{ data.scores.grade }}">Grade {{ data.scores.grade }}</span>
+    </div>
+    <div class="header-meta">
+      <span>Last {{ data.metadata.days }} days</span>
+      <span>Region: {{ data.metadata.region | e }}</span>
+      <span>{{ data.metadata.analyzed_at[0:10] }}</span>
+    </div>
+  </div>
+</div>
+
+<!-- Visual Context -->
+{% if data.trend_images and data.trend_images | length > 0 %}
+<div class="card">
+  <div class="card-title"><span class="num">&#128247;</span> Visual Context</div>
+  <div class="image-grid">
+    {% for img in data.trend_images %}
+    <figure class="trend-figure">
+      <img src="{{ img.url | e }}" alt="{{ (img.alt | default('Trend image')) | e }}" class="trend-img" referrerpolicy="no-referrer" crossorigin="anonymous" onerror="this.style.display='none'">
+      {% if img.caption %}<figcaption class="trend-img-caption">{{ img.caption | e }}</figcaption>{% endif %}
+    </figure>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Score grid -->
+<div class="score-grid">
+  <div class="score-card">
+    <div class="dimension">Momentum</div>
+    <div class="pts">{{ data.scores.momentum }}<span>/25</span></div>
+    <div class="score-bar"><div class="score-bar-fill" style="width:{{ (data.scores.momentum / 25 * 100) | int }}%"></div></div>
+  </div>
+  <div class="score-card">
+    <div class="dimension">Platform Breadth</div>
+    <div class="pts">{{ data.scores.platform_breadth }}<span>/25</span></div>
+    <div class="score-bar"><div class="score-bar-fill" style="width:{{ (data.scores.platform_breadth / 25 * 100) | int }}%"></div></div>
+  </div>
+  <div class="score-card">
+    <div class="dimension">Sentiment &amp; Risk</div>
+    <div class="pts">{{ data.scores.sentiment_risk }}<span>/25</span></div>
+    <div class="score-bar"><div class="score-bar-fill" style="width:{{ (data.scores.sentiment_risk / 25 * 100) | int }}%"></div></div>
+  </div>
+  <div class="score-card">
+    <div class="dimension">Stakeholder Landscape</div>
+    <div class="pts">{{ data.scores.stakeholder_landscape }}<span>/25</span></div>
+    <div class="score-bar"><div class="score-bar-fill" style="width:{{ (data.scores.stakeholder_landscape / 25 * 100) | int }}%"></div></div>
+  </div>
+</div>
+
+<!-- Source Coverage -->
+<div class="card">
+  <div class="card-title"><span class="num">1</span> Source Coverage</div>
+  <div class="source-grid" style="grid-template-columns: repeat(2, 1fr);">
+
+    {% set wiki = data.sources.wikipedia %}
+    <div class="source-card {{ 'ok' if wiki.ok else 'fail' }}">
+      <div class="src-name"><span class="dot {{ 'dot-green' if wiki.ok else 'dot-gray' }}"></span>Wikipedia</div>
+      {% if wiki.ok and wiki.data %}
+        <div class="src-stat">{{ wiki.data.total_views | default(0) | int }} views</div>
+        <div class="src-stat" style="margin-top:4px">
+          {% if wiki.data.trend_direction == 'growing' %}<span class="dir-growing">&#8593; Growing</span>
+          {% elif wiki.data.trend_direction == 'declining' %}<span class="dir-declining">&#8595; Declining</span>
+          {% else %}<span class="dir-flat">&#8594; Flat</span>{% endif %}
+        </div>
+      {% else %}<div class="src-stat">Unavailable</div>{% endif %}
+    </div>
+
+    {% set r = data.sources.rss %}
+    <div class="source-card {{ 'ok' if r.ok else 'fail' }}">
+      <div class="src-name"><span class="dot {{ 'dot-green' if r.ok else 'dot-gray' }}"></span>RSS Feeds</div>
+      {% if r.ok and r.data %}
+        <div class="src-stat">{{ r.data.article_count | default(0) }} articles</div>
+        <div class="src-stat">
+          {% if r.data.local_hit %}MY {% endif %}{% if r.data.international_hit %}Intl{% endif %}
+        </div>
+      {% else %}<div class="src-stat">Unavailable</div>{% endif %}
+    </div>
+
+  </div>
+</div>
+
+<!-- Sentiment & Framing -->
+<div class="card">
+  <div class="card-title"><span class="num">2</span> Sentiment &amp; Framing</div>
+
+  {% if data.qualitative.framing_summary %}
+    <p style="margin-bottom:10px; font-size:13px; color:var(--gray-700)">{{ data.qualitative.framing_summary | e }}</p>
+  {% endif %}
+  {% if data.qualitative.editorial_stance %}
+    <p style="font-size:12px; color:var(--gray-600)">Editorial stance: <strong>{{ data.qualitative.editorial_stance | e }}</strong></p>
+  {% endif %}
+  {% if data.qualitative.sentiment_override_reason %}
+    <p style="font-size:12px; color:var(--amber); margin-top:8px">Override applied: {{ data.qualitative.sentiment_override_reason | e }}</p>
+  {% endif %}
+  {% if data.qualitative.top_articles %}
+    <div style="margin-top:14px">
+      <div class="section-label">Articles Reviewed</div>
+      <ul class="article-list">
+        {% for art in data.qualitative.top_articles %}
+          <li class="{{ 'has-thumb' if art.image else '' }}">
+            {% if art.image %}<img src="{{ art.image | e }}" alt="{{ art.title | e }}" class="article-thumb" referrerpolicy="no-referrer" crossorigin="anonymous" onerror="this.style.display='none'">{% endif %}
+            <span>
+            {% if art.url %}<a href="{{ art.url | e }}" target="_blank">{{ art.title | e }}</a>
+            {% else %}{{ art.title | e }}{% endif %}
+            {% if art.source %}<span style="color:var(--gray-400)"> — {{ art.source | e }}</span>{% endif %}
+            </span>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+</div>
+
+<!-- Stakeholder Landscape -->
+<div class="card">
+  <div class="card-title"><span class="num">3</span> Stakeholder Landscape</div>
+
+  {% if data.qualitative.key_stakeholders %}
+    <div style="margin-bottom:14px">
+      <div class="section-label">Key Actors</div>
+      {% for s in data.qualitative.key_stakeholders %}
+        <span class="pill pill-purple">{{ s | e }}</span>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+</div>
+
+<!-- PR Implications -->
+<div class="card">
+  <div class="card-title"><span class="num">4</span> PR Implications</div>
+  {% if data.pr_implications.critical %}
+    <div style="margin-bottom:16px">
+      <div class="section-label" style="color:var(--red)">Critical — Act Now</div>
+      <ul class="impl-list impl-critical">
+        {% for item in data.pr_implications.critical %}
+          <li><span class="badge">!</span>{{ item | e }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+  {% if data.pr_implications.recommended %}
+    <div style="margin-bottom:16px">
+      <div class="section-label" style="color:var(--amber)">Recommended</div>
+      <ul class="impl-list impl-recommended">
+        {% for item in data.pr_implications.recommended %}
+          <li><span class="badge">&#8594;</span>{{ item | e }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+  {% if data.pr_implications.watch %}
+    <div>
+      <div class="section-label">Watch</div>
+      <ul class="impl-list impl-watch">
+        {% for item in data.pr_implications.watch %}
+          <li><span class="badge">&#9675;</span>{{ item | e }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+</div>
+
+
+
+<footer>
+  Generated by media-comm-skills trend report skill &middot; {{ data.metadata.analyzed_at[0:10] }}
+</footer>
+</div>
+</body>
+</html>
