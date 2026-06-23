@@ -1,8 +1,8 @@
 # MediaMate for OpenClaw
 
-MediaMate is a Media & Communications capability stack for OpenClaw, built for UM Bachelor of Media Studies coursework. Skills are organized as a four-pillar tree following the Claude Code `SKILL.md` convention. Each directory has a `SKILL.md` that describes when to use it and what it does.
+<img width="1672" height="941" alt="ChatGPT Image Jun 23, 2026, 10_02_21 PM" src="https://github.com/user-attachments/assets/cb76806f-e9b2-4bde-ad45-aa9ffe7d399d" />
 
-> Repository folder name on disk is `media-comm-skills/`; the skill itself is **MediaMate**.
+MediaMate is a Media & Communications capability stack for OpenClaw, built for UM Bachelor of Media Studies coursework. Skills are organized as a four-pillar tree following the Claude Code `SKILL.md` convention. Each directory has a `SKILL.md` that describes when to use it and what it does.
 
 ## Structure
 
